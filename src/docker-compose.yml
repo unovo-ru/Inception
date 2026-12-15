@@ -1,0 +1,138 @@
+# ==============================================================================
+# ARCHIVO DE ORQUESTACION PRINCIPAL: docker-compose.yml
+# ==============================================================================
+
+# Define la arquitectura completa de nuestra estructura: contenedores que
+# creamos, como se consrtuyen, en que orden arrancan, como se comunican entre si
+# y donde se guardan sus datos persistentes
+
+
+
+# ==============================================================================
+# 1. DEFINICION DE SERVICIOS (LOS 3 CONTENEDORES OBLIGATORIOS)
+# ==============================================================================
+
+services:
+
+  # ----------------------------------------------------------------------------
+  # SERVICIO 1: BASE DE DATOS (MARIADB)
+  # ----------------------------------------------------------------------------
+  mariadb:
+    # Nombre fijo del contenedor (para identificarlo con "docker ps")
+    container_name: mariadb
+    # Nombre de la imagen resultante tras la compilacion del dockerfile
+    image: mariadb:inception
+    # Ruta donde esta el Dockerfile de MariaDB (Docker lo compila desde cero,
+    # el subject prohibe descargar imagenes ya gechas de DockerHub)
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+    # Carga automaticamente topdas las variables definidas en src/.env dentro del
+    # entorno de este contenedor (MYSQL_DATABASE, MYSQL_USER, etc.)
+    env_file:
+      - .env
+    # Conecta el volumen persistente de "mariadb_data" (definido abajo) con la ruta interna
+    # donde MariaDB guarda todas las tablas y bases de datos reales
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    # Conecta este contenedor a la red privada interna
+    networks:
+      - inception_net
+    # Politica de reinicio: si el contenedor falla o se reinicia la VM, Docker
+    # vuelve a levantarlo automaticamente salvo que lo hayamos detenido a mano
+    restart: unless-stopped
+    # Prueba de salud (Healthcheck): comprueba cada 5 segundos si el servidor
+    # de MariaDB ya esta listo para aceptar conexiones reales antes de avisar a
+    # WordPress de que puede conectarse.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ----------------------------------------------------------------------------
+  # SERVICIO 2: APLICACION WEB (WORDPRESS + PHP-FPM)
+  # ----------------------------------------------------------------------------
+  wordpress:
+    container_name: wordpress
+    image: wordpress:inception
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    # Conecta el volumen "wordpress_data" con la carpeta interna donde viven
+    # los archivos PHP, temas, plugins y archivos subidos de WordPress.
+    # NGINX tambien leera este mismo volumen para servir archivos estaticos.
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - inception_net
+    # Orden de arranque: WordPress NO arrancara hasta que MariaDB exista y
+    # supere su prueba de salud (condition: service_healthy), evitando errores
+    # de "Error establishing a database connection" en el primer arranque.
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # SERVICIO 3: SERVIDOR WEB Y PROXY INVERSO (NGINX CON TLS)
+  # ----------------------------------------------------------------------------
+  nginx:
+    container_name: nginx
+    image: nginx:inception
+    build:
+      context: ./requirements/nginx
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    # Comparte el mismo volumen de archivos de WordPress que el contenedor
+    # "wordpress" para poder servir imagenes, CSS y JS directamente, mientras
+    # reenvia las peticiones .php al puerto 9000 de WordPress (FastCGI).
+    volumes:
+      - wordpress_data:/var/www/html
+    # Unico punto de entrada desde el exterior (tu navegador en la VM):
+    # Mapea el puerto 443 del host al puerto 443 (HTTPS) del contenedor NGINX.
+    # El subject prohibe exponer puertos como el 80 (HTTP), 3306 o 9000.
+    ports:
+      - "443:443"
+    networks:
+      - inception_net
+    # Espera a que el contenedor de WordPress haya arrancado antes de iniciar NGINX
+    depends_on:
+      - wordpress
+    restart: unless-stopped
+
+
+
+# ==============================================================================
+# 2. DEFINICION DE VOLUMENES PERSISTENTES
+# ==============================================================================
+# Vincula los volumenes logicos de Docker con las carpetas fisicas de la VM
+# (/home/unovo-ru/data/...) que crea previamente el Makefile
+volumes:
+  mariadb_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/unovo-ru/data/mariadb
+
+  wordpress_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/unovo-ru/data/wordpress
+
+# ==============================================================================
+# 3. DEFINICION DE LA RED INTERNA
+# ==============================================================================
+# Crea una red puente (bridge) aislada. El subject prohibe usar "network_mode: host"
+# o el antiguo "links:". Dentro de esta red, Docker proporciona un DNS interno
+# que permite que WordPress encuentre a MariaDB simplemente llamandolo "mariadb"
+# y que NGINX encuentre a WordPress llamandolo "wordpress".
+networks:
+  inception_net:
+    driver: bridge
