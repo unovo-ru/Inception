@@ -1,0 +1,32 @@
+# ==============================================================================
+# CONFIGURACION DEL SERVIDOR MARIADB (50-server.cnf)
+# ==============================================================================
+[mysqld]
+
+# Usuario del sistema operativo con el que corre el proceso MariaDB
+user mysql
+
+# Ubicacion del archivo de ID de proceso y del socket de comunicacion local
+pid-file = /run/mysqld/mysqld.pid
+socket = /run/mysqld/mysqld.sock
+
+# Puerto estandar de escucha de MariaDB/MySQL
+port = 3306
+
+# Directorio base de instalacion y directorio fisico donde residen las bases
+# de datos (enlazado al volumen persistente /home/unovo-ru/data/mariadb)
+basedir = /usr
+datadir = /var/lib/mysql
+
+# Directorio para tablas temporales
+tmpdir = /tmp
+
+# CRITICO PARA INCEPTION:
+# Por defecto Debian configura "bind-address = 127.0.0.1", lo que bloquearia
+# cualquier conexion procedente de otro contenedor. Al poner "0.0.0.0",
+# permitimos que el contenedor de WordPress se conecte a traves de inception_net.
+bind-address = 0.0.0.0
+
+# Juego de caracteres UTF-8 completo (soporta tildes, enes y emojis sin errores)
+character-set-server = utf8mb4
+collation-server = utf8mb4_general_ci
