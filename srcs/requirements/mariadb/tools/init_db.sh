@@ -34,7 +34,7 @@ if [ ! -d "/var/lib/mysql/${MYSQL_DATABASE}" ]; then
 
 	echo "[MariaDB] Configurando usuario root, base de datos y usuario de WordPress..."
 
-	# Ejecuta el bloque SQL leyendo las variables de entorno inyectadas desde src/.env:
+	# Ejecuta el bloque SQL leyendo las variables de entorno inyectadas desde srcs/.env:
 	# - FLUSH PRIVILEGES: recarga la tabla de permisos en memoria.
 	# - ALTER USER 'root'@'localhost': asigna la contrasena de administrador.
 	# - CREATE DATABASE IF NOT EXISTS: crea la base de datos "wordpress".

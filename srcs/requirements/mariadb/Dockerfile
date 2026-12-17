@@ -25,8 +25,8 @@ RUN apt-get update && \
 # archivo PID al arrancar, asignando la propiedad al usuario "mysql".
 # Sin este durectorio con permisos de "mysql", el daemon falla al inicar
 RUN mkdir -p /run/mysqld && \
-    chown -R mysql:mysql /run/mysqld && \
-    chown -R mysql:mysql /var/lib/mysql
+	chown -R mysql:mysql /run/mysqld && \
+	chown -R mysql:mysql /var/lib/mysql
 
 # ==============================================================================
 # COPIA DE ARCHIVOS DE CONFIGURACION Y SCRIPT DE ARRANQUE

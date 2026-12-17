@@ -2,7 +2,7 @@
 NAME = inception
 
 # Ruta al archivo principal que orquesta todos los contenedores
-COMPOSE_FILE = ./src/docker-compose.yml
+COMPOSE_FILE = ./srcs/docker-compose.yml
 
 # Rutas fisicas en la VM (Host) donde persistiran los datos al cerrar el Docker.
 # El subject exige que los volumenes apunten a /home/<login>/data
@@ -25,7 +25,7 @@ all: up
 # arranca los contenedores en segundo plano (-d / detached) liberando la terminal.
 up:
 	@mkdir -p $(DB_DIR) $(WP_DIR)
-	@docker compose --env-file ./src/.env -f $(COMPOSE_FILE) -p $(NAME) up --build -d
+	@docker compose --env-file ./srcs/.env -f $(COMPOSE_FILE) -p $(NAME) up --build -d
 
 # Detiene los contenedores en ejecucion sin borrar ni imagenes ni datos.
 # Util para pausar el proyecto sin perdida de datos (base de datos y usuarios creados).
