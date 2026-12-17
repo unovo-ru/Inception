@@ -2,7 +2,7 @@
 .env
 .env.example
 *.env
-src/.env
+srcs/.env
 secrets/
 
 # TLS certificates and private keys
@@ -12,7 +12,7 @@ secrets/
 
 # Local persistent data
 data/
-/src/data/
+/srcs/data/
 /home/unovo-ru/data/
 
 # Docker and runtime artifacts
