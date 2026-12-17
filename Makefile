@@ -3,6 +3,8 @@ NAME = inception
 
 # Ruta al archivo principal que orquesta todos los contenedores
 COMPOSE_FILE = ./srcs/docker-compose.yml
+ENV_FILE = ./srcs/.env
+COMPOSE = docker compose --env-file $(ENV_FILE) -f $(COMPOSE_FILE) -p $(NAME)
 
 # Rutas fisicas en la VM (Host) donde persistiran los datos al cerrar el Docker.
 # El subject exige que los volumenes apunten a /home/<login>/data
@@ -25,12 +27,12 @@ all: up
 # arranca los contenedores en segundo plano (-d / detached) liberando la terminal.
 up:
 	@mkdir -p $(DB_DIR) $(WP_DIR)
-	@docker compose --env-file ./srcs/.env -f $(COMPOSE_FILE) -p $(NAME) up --build -d
+	@$(COMPOSE) up --build -d
 
 # Detiene los contenedores en ejecucion sin borrar ni imagenes ni datos.
 # Util para pausar el proyecto sin perdida de datos (base de datos y usuarios creados).
 stop:
-	@docker compose -f $(COMPOSE_FILE) -p $(NAME) stop
+	@$(COMPOSE) stop
 
 # ==============================================================================
 # REGLAS DE LIMPIEZA Y RECONSTRUCCION
@@ -39,12 +41,12 @@ stop:
 # Detiene y elimina contenedores y la red interna creada por el DCompose
 # pero mantiene intactos los volumenes e imagenes
 down:
-	@docker compose -f $(COMPOSE_FILE) -p $(NAME) down
+	@$(COMPOSE) down
 
 # Limpieza intermedia: ejecuta "down" y ademas borra las imagenes y volumenes
 # asociados al compose (-v --rmi all), pero conserva tus carpetas fisicas en /home.
 clean:
-	@docker compose -f $(COMPOSE_FILE) -p $(NAME) down -v --rmi all
+	@$(COMPOSE) down -v --rmi all
 
 # LIMPIEZA TOTAL
 # 1: Ejecutamos "clean" para eliminar contenedores, redes, volumenes Docker e imagenes
@@ -66,6 +68,6 @@ re: fclean all
 # Muestra los logs en tiempo real de todo los contenedores (salir con Crtl + C).
 # Muy util para depurar errores de arranqye en AmriaDb, Wordpress o NGINX.
 logs:
-	@docker compose -f $(COMPOSE_FILE) -p $(NAME) logs -f
+	@$(COMPOSE) logs -f
 
-.PHONY: all up re clean fclean logs start stop down
+.PHONY: all up re clean fclean logs stop down
