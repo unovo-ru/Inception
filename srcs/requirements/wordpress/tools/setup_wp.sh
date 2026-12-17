@@ -2,6 +2,10 @@
 
 set -e
 
+MYSQL_PASSWORD="$(cat /run/secrets/db_password)"
+WORDPRESS_ADMIN_PASSWORD="$(cat /run/secrets/wp_admin_password)"
+WORDPRESS_USER_PASSWORD="$(cat /run/secrets/wp_user_password)"
+
 cd /var/www/html
 
 echo "[WordPress] Esperando conexion con MariaDB en ${WORDPRESS_DB_HOST}..."

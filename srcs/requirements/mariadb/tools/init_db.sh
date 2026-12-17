@@ -7,6 +7,9 @@
 # Detiene el script inmediatamente si cualquier comando devuelve un error
 set -e
 
+MYSQL_ROOT_PASSWORD="$(cat /run/secrets/db_root_password)"
+MYSQL_PASSWORD="$(cat /run/secrets/db_password)"
+
 # ------------------------------------------------------------------------------
 # 1. COMPROBAR SI LA BASE DE DATOS YA ESTA INICIALIZADA EN EL VOLUMEN
 # ------------------------------------------------------------------------------

@@ -45,10 +45,17 @@ services:
     # de MariaDB ya esta listo para aceptar conexiones reales antes de avisar a
     # WordPress de que puede conectarse.
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: 
+        - CMD-SHELL
+        - mysqladmin ping -h localhost -u root -p"$$(cat /run/secrets/db_root_password)"
       interval: 5s
       timeout: 5s
       retries: 10
+
+    secrets:
+      - db_root_password
+      - db_password
+
 
   # ----------------------------------------------------------------------------
   # SERVICIO 2: APLICACION WEB (WORDPRESS + PHP-FPM)
@@ -75,6 +82,11 @@ services:
       mariadb:
         condition: service_healthy
     restart: unless-stopped
+        # Añadimos los secrets para tomar las credenciales de ahi
+    secrets:
+      - db_password
+      - wp_admin_password
+      - wp_user_password
 
   # ----------------------------------------------------------------------------
   # SERVICIO 3: SERVIDOR WEB Y PROXY INVERSO (NGINX CON TLS)
@@ -136,3 +148,18 @@ volumes:
 networks:
   inception_net:
     driver: bridge
+
+
+# ==============================================================================
+# 4. CARPETA SECRETS PARA LAS CREDENCIALES (OBLIGATORIO POR SUBJECT)
+# ==============================================================================
+
+secrets:
+  db_root_password:
+    file: ../secrets/db_root_password.txt
+  db_password:
+    file: ../secrets/db_password.txt
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
+  wp_user_password:
+    file: ../secrets/wp_user_password.txt
